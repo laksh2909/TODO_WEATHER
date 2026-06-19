@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+  <title>ForeCastHub — Premium Weather Experience</title>
+
+  <!-- Fonts & Icons -->
+  <link
+    href="https://fonts.googleapis.com/css2?family=Geist:wght@100..900&family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
+    rel="stylesheet" />
+
+  <!-- Leaflet.js for Interactive Map -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+  <!-- Style system -->
+  <link rel="stylesheet" href="/style.css" />
+</head>
+
+<body>
+
+  <!-- Animated Background Blobs -->
+  <div class="blob blob-1" id="blob-1"></div>
+  <div class="blob blob-2" id="blob-2"></div>
+
+  <!-- Top AppBar -->
+  <header class="app-header">
+    <div class="header-logo">
+      <span class="logo-text">ForeCast Hub</span>
+    </div>
+
+    <div class="header-search-container">
+      <div class="search-input-wrapper">
+        <span class="material-symbols-outlined search-icon">search</span>
+        <input class="search-input" id="city-search" placeholder="Search city..." type="text" autocomplete="off" />
+        <button class="clear-search-btn" id="clear-search" style="display: none;">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+      <!-- Autocomplete Dropdown -->
+      <div class="suggestions-dropdown" id="search-suggestions"></div>
+    </div>
+
+    <div class="header-actions">
+      <button class="action-btn" id="my-location-btn" title="Current Location">
+        <span class="material-symbols-outlined">my_location</span>
+      </button>
+      <button class="action-btn" id="favorites-toggle-btn" title="Saved Locations">
+        <span class="material-symbols-outlined">bookmark</span>
+      </button>
+      <button class="action-btn" id="settings-toggle-btn" title="Settings">
+        <span class="material-symbols-outlined">settings</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Saved Locations Side Drawer -->
+  <div class="drawer" id="favorites-drawer">
+    <div class="drawer-header">
+      <h3>Saved Locations</h3>
+      <button class="close-drawer-btn" id="close-favorites-btn">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+    <div class="drawer-content">
+      <ul class="saved-cities-list" id="saved-cities-list">
+        <!-- Dynamically filled -->
+      </ul>
+      <div class="empty-state" id="favorites-empty-state">
+        <span class="material-symbols-outlined empty-icon">bookmark_border</span>
+        <p>No saved locations yet. Search for a city and click the bookmark to save it!</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-backdrop" id="settings-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Settings</h3>
+        <button class="close-modal-btn" id="close-settings-btn">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+      <div class="modal-content">
+        <div class="setting-item">
+          <div class="setting-info">
+            <span class="setting-title">Temperature Unit</span>
+            <span class="setting-description">Choose between Celsius and Fahrenheit</span>
+          </div>
+          <div class="toggle-group">
+            <button class="toggle-option active" id="unit-c">°C</button>
+            <button class="toggle-option" id="unit-f">°F</button>
+          </div>
+        </div>
+        <div class="setting-item">
+          <div class="setting-info">
+            <span class="setting-title">Wind Speed Unit</span>
+            <span class="setting-description">Choose wind speed metrics</span>
+          </div>
+          <div class="toggle-group">
+            <button class="toggle-option active" id="wind-mph">mph</button>
+            <button class="toggle-option" id="wind-kmh">km/h</button>
+            <button class="toggle-option" id="wind-ms">m/s</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content Canvas -->
+  <main class="main-content">
+    <div class="dashboard-grid">
+
+      <!-- Left Column: Hero & Details -->
+      <div class="left-column">
+
+        <!-- Hero Section -->
+        <section class="glass-panel hero-card card-spotlight border-glow-card" id="hero-card"
+          data-spotlight-color="rgba(0, 191, 255, 0.2)" data-edge-sensitivity="30" data-glow-color="200 100 80"
+          data-background-color="rgba(18, 20, 20, 0.65)" data-border-radius="24" data-glow-radius="40"
+          data-glow-intensity="1.2" data-cone-spread="25" data-animated="true" data-colors="#8fd6ff,#ffd700,#c8c9ff">
+          <span class="edge-light"></span>
+          <div class="border-glow-inner">
+            <div class="hero-main-info">
+              <div class="city-header">
+                <h1 class="city-name" id="display-city">San Francisco, CA</h1>
+                <button class="bookmark-btn" id="save-location-btn" title="Save Location">
+                  <span class="material-symbols-outlined">bookmark</span>
+                </button>
+              </div>
+              <p class="current-date" id="display-date">Friday, 24 Oct</p>
+
+              <div class="temp-condition-row">
+                <span class="display-temp" id="display-temp">22°</span>
+                <div class="condition-badge">
+                  <span class="material-symbols-outlined condition-icon" id="display-icon">partly_cloudy_day</span>
+                  <span class="condition-text" id="display-condition">Partly Cloudy</span>
+                </div>
+              </div>
+
+              <div class="temp-extremes" id="display-extremes">
+                <span class="extreme-high"><span class="material-symbols-outlined">arrow_upward</span> H: 24°</span>
+                <span class="extreme-low"><span class="material-symbols-outlined">arrow_downward</span> L: 18°</span>
+              </div>
+            </div>
+            <!-- Stylized Weather Decoration Blob in Background -->
+            <div class="hero-decorative-icon-container">
+              <span class="material-symbols-outlined decorative-icon" id="hero-decor-icon">wb_sunny</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Hourly Forecast -->
+        <section class="glass-panel hourly-forecast-card card-spotlight border-glow-card"
+          data-spotlight-color="rgba(0, 191, 255, 0.15)" data-border-radius="24" data-glow-radius="30"
+          data-glow-intensity="1.0" data-cone-spread="25">
+          <span class="edge-light"></span>
+          <div class="border-glow-inner">
+            <div class="section-title">
+              <span class="material-symbols-outlined title-icon">schedule</span>
+              <h2>24-Hour Forecast</h2>
+            </div>
+            <div class="hourly-list hide-scrollbar" id="hourly-forecast-list">
+              <!-- Dynamically populated Hourly Items -->
+            </div>
+          </div>
+        </section>
+
+        <!-- Detailed Conditions Grid -->
+        <section class="metrics-grid">
+
+          <!-- UV Index -->
+          <div class="glass-panel metric-card card-spotlight border-glow-card"
+            data-spotlight-color="rgba(0, 191, 255, 0.15)" data-border-radius="16" data-glow-radius="24"
+            data-glow-intensity="1.0" data-cone-spread="25">
+            <span class="edge-light"></span>
+            <div class="border-glow-inner" style="gap: 16px;">
+              <div class="metric-header">
+                <span class="material-symbols-outlined metric-icon">sunny</span>
+                <span class="metric-title">UV Index</span>
+              </div>
+              <div class="metric-value-container">
+                <span class="metric-number" id="metric-uv">4</span>
+                <span class="metric-label" id="metric-uv-level">Moderate</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Wind -->
+          <div class="glass-panel metric-card card-spotlight border-glow-card"
+            data-spotlight-color="rgba(0, 191, 255, 0.15)" data-border-radius="16" data-glow-radius="24"
+            data-glow-intensity="1.0" data-cone-spread="25">
+            <span class="edge-light"></span>
+            <div class="border-glow-inner" style="gap: 16px;">
+              <div class="metric-header">
+                <span class="material-symbols-outlined metric-icon">air</span>
+                <span class="metric-title">Wind</span>
+              </div>
+              <div class="metric-value-container">
+                <span class="metric-number" id="metric-wind">12</span>
+                <span class="metric-label" id="metric-wind-dir">mph NW</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Humidity -->
+          <div class="glass-panel metric-card card-spotlight border-glow-card"
+            data-spotlight-color="rgba(0, 191, 255, 0.15)" data-border-radius="16" data-glow-radius="24"
+            data-glow-intensity="1.0" data-cone-spread="25">
+            <span class="edge-light"></span>
+            <div class="border-glow-inner" style="gap: 16px;">
+              <div class="metric-header">
+                <span class="material-symbols-outlined metric-icon">humidity_mid</span>
+                <span class="metric-title">Humidity</span>
+              </div>
+              <div class="metric-value-container">
+                <span class="metric-number" id="metric-humidity">45%</span>
+                <span class="metric-label" id="metric-dewpoint">The dew point is 52°</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Visibility -->
+          <div class="glass-panel metric-card card-spotlight border-glow-card"
+            data-spotlight-color="rgba(0, 191, 255, 0.15)" data-border-radius="16" data-glow-radius="24"
+            data-glow-intensity="1.0" data-cone-spread="25">
+            <span class="edge-light"></span>
+            <div class="border-glow-inner" style="gap: 16px;">
+              <div class="metric-header">
+                <span class="material-symbols-outlined metric-icon">visibility</span>
+                <span class="metric-title">Visibility</span>
+              </div>
+              <div class="metric-value-container">
+                <span class="metric-number" id="metric-visibility">10</span>
+                <span class="metric-label">mi</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Feels Like -->
+          <div class="glass-panel metric-card card-spotlight border-glow-card"
+            data-spotlight-color="rgba(0, 191, 255, 0.15)" data-border-radius="16" data-glow-radius="24"
+            data-glow-intensity="1.0" data-cone-spread="25">
+            <span class="edge-light"></span>
+            <div class="border-glow-inner" style="gap: 16px;">
+              <div class="metric-header">
+                <span class="material-symbols-outlined metric-icon">thermostat</span>
+                <span class="metric-title">Feels Like</span>
+              </div>
+              <div class="metric-value-container">
+                <span class="metric-number" id="metric-feelslike">70°</span>
+                <span class="metric-label" id="metric-feelslike-desc">Similar to actual temp</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Pressure -->
+          <div class="glass-panel metric-card card-spotlight border-glow-card"
+            data-spotlight-color="rgba(0, 191, 255, 0.15)" data-border-radius="16" data-glow-radius="24"
+            data-glow-intensity="1.0" data-cone-spread="25">
+            <span class="edge-light"></span>
+            <div class="border-glow-inner" style="gap: 16px;">
+              <div class="metric-header">
+                <span class="material-symbols-outlined metric-icon">compress</span>
+                <span class="metric-title">Pressure</span>
+              </div>
+              <div class="metric-value-container">
+                <span class="metric-number" id="metric-pressure">29.92</span>
+                <span class="metric-label">inHg</span>
+              </div>
+            </div>
+          </div>
+
+        </section>
+      </div>
+
+      <!-- Right Column: 7-Day Forecast Sidebar & Map -->
+      <aside class="right-column">
+
+        <!-- 7-Day Forecast -->
+        <section class="glass-panel daily-forecast-card card-spotlight border-glow-card"
+          data-spotlight-color="rgba(0, 191, 255, 0.15)" data-border-radius="24" data-glow-radius="30"
+          data-glow-intensity="1.0" data-cone-spread="25">
+          <span class="edge-light"></span>
+          <div class="border-glow-inner">
+            <div class="section-title">
+              <span class="material-symbols-outlined title-icon">calendar_month</span>
+              <h2>7-Day Forecast</h2>
+            </div>
+            <div class="daily-list" id="daily-forecast-list">
+              <!-- Dynamically populated daily list -->
+            </div>
+          </div>
+        </section>
+
+        <!-- Interactive Map Panel -->
+        <section class="glass-panel-heavy map-card border-glow-card" data-border-radius="24" data-glow-radius="30"
+          data-glow-intensity="1.0" data-cone-spread="25">
+          <span class="edge-light"></span>
+          <div class="border-glow-inner" style="height: 100%; border-radius: inherit; overflow: hidden;">
+            <div id="radar-map" class="map-container"></div>
+            <div class="map-overlay">
+              <span class="map-tag">Interactive Radar</span>
+              <div class="map-info">
+                <span class="map-location-name" id="map-location-label">San Francisco Bay Area</span>
+                <span class="material-symbols-outlined map-icon">map</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </aside>
+    </div>
+  </main>
+
+  <!-- BottomNavBar (Mobile Only) -->
+  <nav class="bottom-nav">
+    <button class="bottom-nav-item active" id="nav-forecast">
+      <span class="material-symbols-outlined">wb_sunny</span>
+      <span class="nav-label">Forecast</span>
+    </button>
+    <button class="bottom-nav-item" id="nav-radar">
+      <span class="material-symbols-outlined">map</span>
+      <span class="nav-label">Radar</span>
+    </button>
+    <button class="bottom-nav-item" id="nav-saved">
+      <span class="material-symbols-outlined">bookmark</span>
+      <span class="nav-label">Saved</span>
+    </button>
+    <button class="bottom-nav-item" id="nav-settings">
+      <span class="material-symbols-outlined">settings</span>
+      <span class="nav-label">Settings</span>
+    </button>
+  </nav>
+
+  <!-- Vite entrypoint JS -->
+  <script type="module" src="/main.js"></script>
+</body>
+
+</html>
